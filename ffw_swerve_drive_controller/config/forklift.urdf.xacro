@@ -1,0 +1,159 @@
+<?xml version="1.0"?>
+<robot name="swerve_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:property name="pi" value="3.14159265359"/>
+  <xacro:property name="wheel_radius" value="0.0775"/>
+  <xacro:property name="wheel_thickness" value="0.04"/>
+  <xacro:property name="wheel_base" value="0.55"/> 
+  <xacro:property name="track_width" value="0.45"/> 
+  <xacro:property name="chassis_height" value="0.1"/>
+  <xacro:property name="module_height" value="0.05"/> 
+  <xacro:property name="chassis_mass" value="10"/>
+  <xacro:property name="caster_radius" value="0.05"/> 
+  <xacro:property name="caster_thickness" value="0.02"/>
+  <xacro:property name="caster_mount_height" value="0.01"/>
+  <xacro:property name="caster_offset" value="0.08"/>
+
+  <material name="blue"> <color rgba="0 0 1 1"/> </material>
+  <material name="black"> <color rgba="0 0 0 1"/> </material>
+  <material name="grey"> <color rgba="0.5 0.5 0.5 1"/> </material>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 ${chassis_height/2}" rpy="0 0 0"/>
+      <geometry><box size="${wheel_base} ${track_width} ${chassis_height}"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${chassis_height/2}" rpy="0 0 0"/>
+      <geometry><box size="${wheel_base} ${track_width} ${chassis_height}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${chassis_mass}"/>
+      <origin xyz="0 0 ${chassis_height/2}" rpy="0 0 0"/>
+      <inertia ixx="${(1/12) * chassis_mass * (track_width*track_width + chassis_height*chassis_height)}" 
+               ixy="0" ixz="0" 
+               iyy="${(1/12) * chassis_mass * (wheel_base*wheel_base + chassis_height*chassis_height)}" 
+               iyz="0" 
+               izz="${(1/12) * chassis_mass * (wheel_base*wheel_base + track_width*track_width)}"/>
+    </inertial>
+  </link>
+
+  <xacro:macro name="swerve_module" params="prefix parent_link x_loc y_loc">
+    <link name="${prefix}_steer_link">
+      <visual>
+        <geometry><box size="0.1 0.1 ${module_height}"/></geometry>
+        <material name="grey"/>
+      </visual>
+      <collision>
+        <geometry><box size="0.1 0.1 ${module_height}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.5"/>
+        <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+      </inertial>
+    </link>
+    <joint name="${prefix}_steer_joint" type="continuous">
+      <parent link="${parent_link}"/>
+      <child link="${prefix}_steer_link"/>
+      <origin xyz="${x_loc} ${y_loc} ${chassis_height/2}" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+    </joint>
+    <link name="${prefix}_wheel_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${-pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_thickness}"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${-pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_thickness}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.2"/>
+        <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+      </inertial>
+    </link>
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="${prefix}_steer_link"/>
+      <child link="${prefix}_wheel_link"/>
+      <origin xyz="0 0 ${-(module_height/2 + wheel_radius)}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="caster_wheel" params="prefix parent_link x_loc y_loc">
+    <link name="${prefix}_caster_link">
+      <visual>
+        <origin xyz="${caster_offset/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${caster_offset} ${caster_thickness/2} ${caster_mount_height}"/></geometry>
+        <material name="grey"/>
+      </visual>
+      <collision>
+        <origin xyz="${caster_offset/2} 0 ${-caster_mount_height/2}" rpy="0 0 0"/>
+        <geometry><box size="${caster_offset} ${caster_thickness/2} ${caster_mount_height}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.1"/>
+        <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+      </inertial>
+    </link>
+    <joint name="${prefix}_caster_joint" type="continuous">
+      <parent link="${parent_link}"/>
+      <child link="${prefix}_caster_link"/>
+      <origin xyz="${x_loc} ${y_loc} 0.0" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+    </joint>
+    <link name="${prefix}_wheel_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${-pi/2} 0 0"/>
+        <geometry><cylinder radius="${caster_radius}" length="${caster_thickness}"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${-pi/2} 0 0"/>
+        <geometry><cylinder radius="${caster_radius}" length="${caster_thickness}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.05"/>
+        <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+      </inertial>
+    </link>
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="${prefix}_caster_link"/>
+      <child link="${prefix}_wheel_link"/>
+      <origin xyz="${caster_offset} 0 ${-(caster_mount_height + caster_radius)}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:swerve_module prefix="front_left" parent_link="base_link" x_loc="${wheel_base/2}" y_loc="${track_width/2}"/>
+  <xacro:swerve_module prefix="front_right" parent_link="base_link" x_loc="${wheel_base/2}" y_loc="${-track_width/2}"/>                  
+
+  <xacro:caster_wheel prefix="rear_left" parent_link="base_link" x_loc="${-wheel_base/2 + 0.02}" y_loc="${track_width/2 - 0.05}"/>
+  <xacro:caster_wheel prefix="rear_right" parent_link="base_link" x_loc="${-wheel_base/2 + 0.02}" y_loc="${-track_width/2 + 0.05}"/>
+
+  <ros2_control name="swerve_robot_hw" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <joint name="front_left_steer_joint"><command_interface name="position"/><state_interface name="position"/><state_interface name="velocity"/></joint>
+    <joint name="front_left_wheel_joint"><command_interface name="velocity"/><state_interface name="velocity"/><state_interface name="position"/></joint>
+    <joint name="front_right_steer_joint"><command_interface name="position"/><state_interface name="position"/><state_interface name="velocity"/></joint>
+    <joint name="front_right_wheel_joint"><command_interface name="velocity"/><state_interface name="velocity"/><state_interface name="position"/></joint>
+    <joint name="rear_left_caster_joint"><state_interface name="position"/><state_interface name="velocity"/></joint>
+    <joint name="rear_left_wheel_joint"><state_interface name="position"/><state_interface name="velocity"/></joint>
+    <joint name="rear_right_caster_joint"><state_interface name="position"/><state_interface name="velocity"/></joint>
+    <joint name="rear_right_wheel_joint"><state_interface name="position"/><state_interface name="velocity"/></joint>
+  </ros2_control>
+ 
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <joint name="rear_left_caster_joint"/><joint name="rear_left_wheel_joint"/>
+      <joint name="rear_right_caster_joint"/><joint name="rear_right_wheel_joint"/>
+    </plugin>
+    <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find ffw_swerve_drive_controller)/config/forklift_controller.yaml</parameters>
+    </plugin>
+  </gazebo>
+</robot>
